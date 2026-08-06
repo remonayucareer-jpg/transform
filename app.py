@@ -11,13 +11,212 @@ import openpyxl
 # 页面配置
 # ============================================================
 st.set_page_config(
-    page_title="信息采集表解析工具",
+    page_title="信息采集表解析工具 - 咨询信息导出",
     page_icon="📋",
     layout="wide",
+    initial_sidebar_state="collapsed",
 )
 
-st.title("📋 信息采集表解析工具")
-st.caption("上传两个文件，自动合并导出为一个 TXT 文档")
+# ============================================================
+# 自定义 CSS（还原原 HTML 页面设计）
+# ============================================================
+st.markdown("""
+<style>
+    /* 渐变背景 */
+    .stApp {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+    }
+
+    /* 隐藏 Streamlit 默认头部 */
+    #MainMenu, footer, header {
+        visibility: hidden;
+    }
+
+    /* 白色容器卡片 */
+    .main .block-container {
+        max-width: 900px;
+        padding-top: 40px;
+        padding-bottom: 40px;
+    }
+
+    .tool-container {
+        background: #fff;
+        border-radius: 16px;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        padding: 40px;
+    }
+
+    /* 标题 */
+    .tool-title {
+        text-align: center;
+        color: #333;
+        margin-bottom: 8px;
+        font-size: 26px;
+        font-weight: 600;
+    }
+    .tool-subtitle {
+        text-align: center;
+        color: #888;
+        margin-bottom: 30px;
+        font-size: 14px;
+    }
+
+    /* 上传卡片 */
+    .upload-card {
+        background: #fafafa;
+        border: 1px solid #e0e0e0;
+        border-radius: 12px;
+        padding: 16px;
+        height: 100%;
+    }
+    .upload-card h3 {
+        font-size: 15px;
+        color: #333;
+        margin-bottom: 12px;
+        text-align: center;
+    }
+
+    /* 上传区域（虚线边框） */
+    .upload-area {
+        border: 2px dashed #ccc;
+        border-radius: 12px;
+        padding: 30px 16px;
+        text-align: center;
+        background: #fafafa;
+        transition: all 0.3s;
+    }
+    .upload-area .icon {
+        font-size: 48px;
+        margin-bottom: 12px;
+    }
+    .upload-area p {
+        color: #666;
+        font-size: 15px;
+        margin: 0;
+    }
+    .upload-area .hint {
+        color: #aaa;
+        font-size: 13px;
+        margin-top: 8px;
+    }
+
+    /* 文件上传控件样式 */
+    .stFileUploader {
+        margin-top: -10px;
+    }
+    .stFileUploader > div > div {
+        border: 2px dashed #ccc !important;
+        border-radius: 12px !important;
+        background: #fafafa !important;
+        padding: 20px !important;
+    }
+    .stFileUploader > div > div:hover {
+        border-color: #667eea !important;
+        background: #f0f2ff !important;
+    }
+    .stFileUploader [data-testid="stFileUploaderDropzone"] {
+        border: none !important;
+        background: transparent !important;
+    }
+    .stFileUploader [data-testid="stFileUploaderDropzone"] div {
+        color: #666 !important;
+    }
+
+    /* 导出按钮 */
+    .stButton > button {
+        background: #667eea !important;
+        color: #fff !important;
+        border: none !important;
+        border-radius: 8px !important;
+        padding: 12px 28px !important;
+        font-size: 15px !important;
+        font-weight: 500 !important;
+        width: 100%;
+        transition: all 0.3s;
+    }
+    .stButton > button:hover {
+        background: #5a6fd6 !important;
+    }
+
+    /* 下载按钮 */
+    .stDownloadButton > button {
+        background: #667eea !important;
+        color: #fff !important;
+        border: none !important;
+        border-radius: 8px !important;
+        padding: 12px 28px !important;
+        font-size: 15px !important;
+        font-weight: 500 !important;
+        width: 100%;
+    }
+    .stDownloadButton > button:hover {
+        background: #5a6fd6 !important;
+    }
+
+    /* 预览区域 */
+    .preview-title {
+        font-size: 18px;
+        color: #333;
+        margin-bottom: 12px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .preview-title .count {
+        background: #667eea;
+        color: #fff;
+        border-radius: 20px;
+        padding: 2px 12px;
+        font-size: 13px;
+    }
+    .stTextArea textarea {
+        background: #f8f8f8 !important;
+        border: 1px solid #e0e0e0 !important;
+        border-radius: 8px !important;
+        font-family: "Consolas", "Courier New", monospace !important;
+        font-size: 13px !important;
+        line-height: 1.6 !important;
+        color: #333 !important;
+    }
+
+    /* 规则说明 */
+    .rules {
+        margin-top: 30px;
+        padding: 16px;
+        background: #f9f9ff;
+        border-radius: 8px;
+        border-left: 4px solid #667eea;
+    }
+    .rules h3 {
+        font-size: 15px;
+        color: #667eea;
+        margin-bottom: 8px;
+    }
+    .rules ul {
+        padding-left: 20px;
+        color: #555;
+        font-size: 13px;
+        line-height: 1.8;
+    }
+    .rules li {
+        margin-bottom: 4px;
+    }
+    .rules .gray {
+        color: #c62828;
+        font-weight: bold;
+    }
+    .rules .yellow {
+        color: #b8860b;
+        font-weight: bold;
+    }
+
+    /* 成功/错误提示 */
+    .stAlert {
+        border-radius: 8px !important;
+    }
+</style>
+""", unsafe_allow_html=True)
 
 
 # ============================================================
@@ -45,7 +244,6 @@ def is_hotel_filled(cell):
         pass
     # 灰色：使用 theme 颜色（theme=0）→ 未填写
     return False
-
 
 
 def extract_all_info(wb):
@@ -197,50 +395,69 @@ def build_knowledge_txt(rows):
 
 
 # ============================================================
-# 页面主体
+# 页面主体（还原原 HTML 设计）
 # ============================================================
+st.markdown('<div class="tool-container">', unsafe_allow_html=True)
+
+# 标题
+st.markdown('<h1 class="tool-title">📋 信息采集表解析工具</h1>', unsafe_allow_html=True)
+st.markdown('<p class="tool-subtitle">上传两个文件，自动合并导出为一个 TXT 文档</p>', unsafe_allow_html=True)
+
+# 两个上传卡片（并排）
 col1, col2 = st.columns(2)
 
 with col1:
-    st.subheader("📄 信息采集表")
+    st.markdown("""
+    <div class="upload-card">
+        <h3>📄 信息采集表</h3>
+    </div>
+    """, unsafe_allow_html=True)
     info_file = st.file_uploader(
-        "上传信息采集表（.xlsx）",
+        "点击选择文件，或将文件拖拽到此处\n支持 .xlsx 格式的信息采集表",
         type=["xlsx", "xls"],
         key="info_uploader",
+        label_visibility="collapsed",
     )
 
 with col2:
-    st.subheader("🧠 知识库文件")
+    st.markdown("""
+    <div class="upload-card">
+        <h3>🧠 知识库文件</h3>
+    </div>
+    """, unsafe_allow_html=True)
     knowledge_file = st.file_uploader(
-        "上传知识库文件（.xlsx）",
+        "点击选择文件，或将文件拖拽到此处\n支持 .xlsx 格式的知识库文件（如 export-knowledge.xlsx）",
         type=["xlsx", "xls"],
         key="knowledge_uploader",
+        label_visibility="collapsed",
     )
 
 # 显示各自的问题数量
 info_count = None
 knowledge_count = None
+info_wb = None
+knowledge_wb = None
 
 if info_file is not None:
     try:
         info_wb = openpyxl.load_workbook(io.BytesIO(info_file.getvalue()), data_only=False)
         info_rows = extract_all_info(info_wb)
         info_count = len(info_rows)
-        st.success(f"✅ 信息采集表：{info_file.name}（共 {len(info_wb.sheetnames)} 个sheet，咨询问题 {info_count} 个）")
+        st.success(f"✅ 已选择文件：{info_file.name}（共 {len(info_wb.sheetnames)} 个sheet，咨询问题 {info_count} 个）")
     except Exception as e:
-        st.error(f"❌ 信息采集表解析失败：{e}")
+        st.error(f"❌ 文件解析失败：{e}")
 
 if knowledge_file is not None:
     try:
         knowledge_wb = openpyxl.load_workbook(io.BytesIO(knowledge_file.getvalue()), data_only=False)
         knowledge_rows = extract_knowledge(knowledge_wb)
         knowledge_count = len(knowledge_rows)
-        st.success(f"✅ 知识库文件：{knowledge_file.name}（共 {len(knowledge_wb.sheetnames)} 个sheet，问答 {knowledge_count} 条）")
+        st.success(f"✅ 已选择文件：{knowledge_file.name}（共 {len(knowledge_wb.sheetnames)} 个sheet，问答 {knowledge_count} 条）")
     except Exception as e:
-        st.error(f"❌ 知识库文件解析失败：{e}")
+        st.error(f"❌ 文件解析失败：{e}")
 
 # 导出按钮
-st.markdown("---")
+st.markdown("<br>", unsafe_allow_html=True)
 export_ready = info_file is not None and knowledge_file is not None
 
 if export_ready:
@@ -263,13 +480,17 @@ if export_ready:
                     # 3. 合并为一个txt
                     combined = info_txt + '\n\n\n' + knowledge_txt
 
-                    # 显示预览
-                    st.subheader(f"📄 导出预览（共 {len(info_rows) + len(knowledge_rows)} 条）")
+                    # 显示预览标题（带数量徽章）
+                    total = len(info_rows) + len(knowledge_rows)
+                    st.markdown(f'<div class="preview-title">📄 导出预览 <span class="count">{total} 条</span></div>', unsafe_allow_html=True)
+
+                    # 预览内容
                     st.text_area(
                         "预览内容",
                         value=combined,
                         height=400,
                         disabled=True,
+                        label_visibility="collapsed",
                     )
 
                     # 下载按钮
@@ -289,20 +510,17 @@ if export_ready:
 else:
     st.info("请先上传两个文件，然后点击「合并导出 TXT」")
 
-# 导出规则说明
-st.markdown("---")
-with st.expander("📌 导出规则说明"):
-    st.markdown("""
-**信息采集表**
-- 读取「咨询信息」sheet 的全部数据行（餐饮、客房设施、休闲设施、其他设施服务、周边信息、酒店政策）
-- 按一级信息点（B列）分章节，再按二级信息点（C列）分组并连续编号
-- 展示三级信息点（D列）与酒店回复（F列）
-- 筛选规则：检查 H 列填充色，灰色（酒店未填写）→ 排除；黄色（酒店已填写）→ 选中
+# 规则说明
+st.markdown("""
+<div class="rules">
+    <h3>📌 导出规则</h3>
+    <ul>
+        <li><b>信息采集表</b>：读取「咨询信息」sheet 的全部数据行（餐饮、客房设施、休闲设施、其他设施服务、周边信息、酒店政策），按一级信息点（B列）分章节，再按二级信息点（C列）分组并连续编号，展示三级信息点（D列）与酒店回复（F列）</li>
+        <li><b>信息采集表筛选</b>：检查 H 列填充色，<span class="gray">灰色</span>（酒店未填写）→ 排除；<span class="yellow">黄色</span>（酒店已填写）→ 选中</li>
+        <li><b>知识库文件</b>：读取第一个 sheet，提取 D 列（分支名称）作为问题、E 列（回复答案）作为回复，跳过表头行和空行，逐条生成带编号的问答对</li>
+        <li>两个文件的内容合并到同一个 TXT 文档中，先输出「咨询信息」，再输出「知识库问答」</li>
+    </ul>
+</div>
+""", unsafe_allow_html=True)
 
-**知识库文件**
-- 读取第一个 sheet
-- 提取 D 列（分支名称）作为问题、E 列（回复答案）作为回复
-- 跳过表头行和空行，逐条生成带编号的问答对
-
-两个文件的内容合并到同一个 TXT 文档中，先输出「咨询信息」，再输出「知识库问答」。
-""")
+st.markdown('</div>', unsafe_allow_html=True)
