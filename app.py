@@ -76,32 +76,15 @@ st.markdown("""
         margin-bottom: 12px;
         text-align: center;
     }
-
-    /* 上传区域（虚线边框） */
-    .upload-area {
-        border: 2px dashed #ccc;
-        border-radius: 12px;
-        padding: 30px 16px;
-        text-align: center;
-        background: #fafafa;
-        transition: all 0.3s;
+    .card-icon {
+        font-size: 16px;
     }
-    .upload-area .icon {
-        font-size: 48px;
-        margin-bottom: 12px;
-    }
-    .upload-area p {
-        color: #666;
-        font-size: 15px;
-        margin: 0;
-    }
-    .upload-area .hint {
-        color: #aaa;
-        font-size: 13px;
-        margin-top: 8px;
+    .card-icon.pink {
+        color: #ff6b9d;
     }
 
-    /* 文件上传控件样式 */
+
+    /* 文件上传控件样式（还原原 HTML 虚线拖拽框） */
     .stFileUploader {
         margin-top: -10px;
     }
@@ -109,7 +92,8 @@ st.markdown("""
         border: 2px dashed #ccc !important;
         border-radius: 12px !important;
         background: #fafafa !important;
-        padding: 20px !important;
+        padding: 24px 16px !important;
+        transition: all 0.3s;
     }
     .stFileUploader > div > div:hover {
         border-color: #667eea !important;
@@ -118,41 +102,56 @@ st.markdown("""
     .stFileUploader [data-testid="stFileUploaderDropzone"] {
         border: none !important;
         background: transparent !important;
+        padding: 0 !important;
     }
     .stFileUploader [data-testid="stFileUploaderDropzone"] div {
         color: #666 !important;
+        font-size: 15px !important;
+    }
+    /* 黄色文件夹图标 */
+    .stFileUploader [data-testid="stFileUploaderDropzone"]::before {
+        content: "📁";
+        font-size: 48px;
+        display: block;
+        margin-bottom: 12px;
+        text-align: center;
+    }
+    /* 隐藏"浏览文件"按钮文字，保持简洁 */
+    .stFileUploader [data-testid="stFileUploaderDropzone"] button {
+        display: none !important;
     }
 
-    /* 导出按钮 */
+    /* 导出按钮（长椭圆形浅紫色） */
     .stButton > button {
-        background: #667eea !important;
+        background: #8b7cf6 !important;
         color: #fff !important;
         border: none !important;
-        border-radius: 8px !important;
-        padding: 12px 28px !important;
-        font-size: 15px !important;
+        border-radius: 999px !important;
+        padding: 14px 40px !important;
+        font-size: 16px !important;
         font-weight: 500 !important;
         width: 100%;
         transition: all 0.3s;
     }
     .stButton > button:hover {
-        background: #5a6fd6 !important;
+        background: #7a6ae8 !important;
     }
 
     /* 下载按钮 */
     .stDownloadButton > button {
-        background: #667eea !important;
+        background: #8b7cf6 !important;
         color: #fff !important;
         border: none !important;
-        border-radius: 8px !important;
-        padding: 12px 28px !important;
-        font-size: 15px !important;
+        border-radius: 999px !important;
+        padding: 14px 40px !important;
+        font-size: 16px !important;
         font-weight: 500 !important;
         width: 100%;
     }
     .stDownloadButton > button:hover {
-        background: #5a6fd6 !important;
+        background: #7a6ae8 !important;
     }
+
 
     /* 预览区域 */
     .preview-title {
@@ -180,22 +179,22 @@ st.markdown("""
         color: #333 !important;
     }
 
-    /* 规则说明 */
+    /* 规则说明（灰色微背景 + 蓝色竖向装饰线） */
     .rules {
         margin-top: 30px;
         padding: 16px;
-        background: #f9f9ff;
+        background: #f5f5f5;
         border-radius: 8px;
-        border-left: 4px solid #667eea;
+        border-left: 4px solid #4a7dff;
     }
     .rules h3 {
         font-size: 15px;
-        color: #667eea;
+        color: #333;
         margin-bottom: 8px;
     }
     .rules ul {
         padding-left: 20px;
-        color: #555;
+        color: #333;
         font-size: 13px;
         line-height: 1.8;
     }
@@ -210,6 +209,7 @@ st.markdown("""
         color: #b8860b;
         font-weight: bold;
     }
+
 
     /* 成功/错误提示 */
     .stAlert {
@@ -409,7 +409,7 @@ col1, col2 = st.columns(2)
 with col1:
     st.markdown("""
     <div class="upload-card">
-        <h3>📄 信息采集表</h3>
+        <h3><span class="card-icon">📄</span> 信息采集表</h3>
     </div>
     """, unsafe_allow_html=True)
     info_file = st.file_uploader(
@@ -422,7 +422,7 @@ with col1:
 with col2:
     st.markdown("""
     <div class="upload-card">
-        <h3>🧠 知识库文件</h3>
+        <h3><span class="card-icon pink">🧠</span> 知识库文件</h3>
     </div>
     """, unsafe_allow_html=True)
     knowledge_file = st.file_uploader(
@@ -431,6 +431,7 @@ with col2:
         key="knowledge_uploader",
         label_visibility="collapsed",
     )
+
 
 # 显示各自的问题数量
 info_count = None
