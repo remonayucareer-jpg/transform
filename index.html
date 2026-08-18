@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>信息采集表解析工具 - 咨询信息导出</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 26px;
+        }
+        .subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        .upload-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .upload-card {
+            background: #fafafa;
+            border: 1px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 16px;
+        }
+        .upload-card h3 {
+            font-size: 15px;
+            color: #333;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+        .upload-card .upload-area {
+            padding: 24px 16px;
+        }
+        .upload-card .upload-area .icon {
+            font-size: 36px;
+        }
+        .upload-card .file-info {
+            margin-top: 12px;
+        }
+
+        .upload-area {
+
+            border: 2px dashed #ccc;
+            border-radius: 12px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #fafafa;
+        }
+        .upload-area:hover, .upload-area.dragover {
+            border-color: #667eea;
+            background: #f0f2ff;
+        }
+        .upload-area .icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+        }
+        .upload-area p {
+            color: #666;
+            font-size: 15px;
+        }
+        .upload-area .hint {
+            color: #aaa;
+            font-size: 13px;
+            margin-top: 8px;
+        }
+        #fileInputInfo, #fileInputKnowledge {
+            display: none;
+        }
+
+        .file-info {
+            margin-top: 20px;
+            padding: 12px 16px;
+            background: #f5f5f5;
+            border-radius: 8px;
+            display: none;
+            font-size: 14px;
+            color: #333;
+        }
+        .btn-group {
+            margin-top: 20px;
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .btn {
+            padding: 12px 28px;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+        .btn-primary {
+            background: #667eea;
+            color: #fff;
+        }
+        .btn-primary:hover {
+            background: #5a6fd6;
+        }
+        .btn-primary:disabled {
+            background: #b0b8e8;
+            cursor: not-allowed;
+        }
+        .btn-secondary {
+            background: #eee;
+            color: #333;
+        }
+        .btn-secondary:hover {
+            background: #ddd;
+        }
+        .result-section {
+            margin-top: 30px;
+            display: none;
+        }
+        .result-section h2 {
+            font-size: 18px;
+            color: #333;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .result-section h2 .count {
+            background: #667eea;
+            color: #fff;
+            border-radius: 20px;
+            padding: 2px 12px;
+            font-size: 13px;
+        }
+        #preview {
+            background: #f8f8f8;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 16px;
+            max-height: 400px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            font-family: "Consolas", "Courier New", monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            color: #333;
+        }
+        .status {
+            margin-top: 16px;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 14px;
+            display: none;
+        }
+        .status.error {
+            background: #fdecea;
+            color: #c62828;
+            border: 1px solid #f5c6cb;
+        }
+        .status.success {
+            background: #e8f5e9;
+            color: #2e7d32;
+            border: 1px solid #c8e6c9;
+        }
+        .rules {
+            margin-top: 30px;
+            padding: 16px;
+            background: #f9f9ff;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+        .rules h3 {
+            font-size: 15px;
+            color: #667eea;
+            margin-bottom: 8px;
+        }
+        .rules ul {
+            padding-left: 20px;
+            color: #555;
+            font-size: 13px;
+            line-height: 1.8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📋 信息采集表解析工具</h1>
+        <p class="subtitle">上传信息采集表和/或知识库文件，自动导出为一个 TXT 文档</p>
+
+        <div class="upload-grid">
+            <div class="upload-card">
+                <h3>📄 信息采集表</h3>
+                <div class="upload-area" id="uploadAreaInfo">
+                    <div class="icon">📁</div>
+                    <p>点击选择文件，或将文件拖拽到此处</p>
+                    <p class="hint">支持 .xlsx 格式的信息采集表</p>
+                    <input type="file" id="fileInputInfo" accept=".xlsx,.xls">
+                </div>
+                <div class="file-info" id="fileInfoInfo"></div>
+            </div>
+
+            <div class="upload-card">
+                <h3>🧠 知识库文件</h3>
+                <div class="upload-area" id="uploadAreaKnowledge">
+                    <div class="icon">📁</div>
+                    <p>点击选择文件，或将文件拖拽到此处</p>
+                    <p class="hint">支持 .xlsx 格式的知识库文件（如 export-knowledge.xlsx）</p>
+                    <input type="file" id="fileInputKnowledge" accept=".xlsx,.xls">
+                </div>
+                <div class="file-info" id="fileInfoKnowledge"></div>
+            </div>
+        </div>
+
+        <div class="btn-group">
+            <button class="btn btn-primary" id="exportBtn" disabled>导出 TXT</button>
+            <button class="btn btn-secondary" id="resetBtn" style="display:none;">重新选择</button>
+        </div>
+
+        <div class="status" id="status"></div>
+
+        <div class="result-section" id="resultSection">
+            <h2>导出预览 <span class="count" id="countBadge">0 条</span></h2>
+            <div id="preview"></div>
+        </div>
+
+        <div class="rules">
+            <h3>📌 导出规则</h3>
+            <ul>
+                <li><b>信息采集表</b>：读取「咨询信息」sheet 的全部数据行（餐饮、客房设施、休闲设施、其他设施服务、周边信息、酒店政策），按一级信息点（B列）分章节，再按二级信息点（C列）分组并连续编号，展示三级信息点（D列）与酒店回复（F列）</li>
+                <li><b>信息采集表筛选</b>：检查 H 列填充色，<b style="color:#c62828;">灰色</b>（酒店未填写）→ 排除；<b style="color:#b8860b;">黄色</b>（酒店已填写）→ 选中</li>
+                <li><b>知识库文件</b>：读取第一个 sheet，提取 D 列（分支名称）作为问题、E 列（回复答案）作为回复，跳过表头行和空行，逐条生成带编号的问答对</li>
+                <li>可单独上传「信息采集表」或「知识库文件」，也可同时上传两个文件；导出时先输出「咨询信息」，再输出「知识库问答」</li>
+            </ul>
+        </div>
+
+
+
+    </div>
+
+    <script>
+        let infoWorkbook = null;      // 信息采集表
+        let infoFileName = '';
+        let knowledgeWorkbook = null; // 知识库文件
+        let knowledgeFileName = '';
+
+        const uploadAreaInfo = document.getElementById('uploadAreaInfo');
+        const fileInputInfo = document.getElementById('fileInputInfo');
+        const fileInfoInfo = document.getElementById('fileInfoInfo');
+        const uploadAreaKnowledge = document.getElementById('uploadAreaKnowledge');
+        const fileInputKnowledge = document.getElementById('fileInputKnowledge');
+        const fileInfoKnowledge = document.getElementById('fileInfoKnowledge');
+        const exportBtn = document.getElementById('exportBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const status = document.getElementById('status');
+        const resultSection = document.getElementById('resultSection');
+        const preview = document.getElementById('preview');
+        const countBadge = document.getElementById('countBadge');
+
+        // 阻止浏览器默认的拖拽打开文件行为（必须全局阻止，否则拖拽会直接打开文件）
+        ['dragover', 'drop'].forEach(evt => {
+            document.addEventListener(evt, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+            });
+        });
+
+        // 通用：绑定上传区域
+        function bindUpload(uploadArea, fileInput, fileInfo, type, onLoaded) {
+            uploadArea.addEventListener('click', () => fileInput.click());
+            uploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                uploadArea.classList.add('dragover');
+            });
+            uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('dragover'));
+            uploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                uploadArea.classList.remove('dragover');
+                const file = e.dataTransfer.files[0];
+                if (file) handleFile(file, fileInput, fileInfo, type, onLoaded);
+            });
+            fileInput.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (file) handleFile(file, fileInput, fileInfo, type, onLoaded);
+            });
+        }
+
+
+        // 读取并解析文件
+        function handleFile(file, fileInput, fileInfo, type, onLoaded) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const wb = XLSX.read(data, { type: 'array', cellStyles: true });
+
+                    // 计算该文件的问题数量
+                    let countText = '';
+                    if (type === 'info') {
+                        const infoResult = extractAllInfo(wb);
+                        countText = `，咨询问题 ${infoResult.rows.length} 个`;
+                    } else {
+                        const knowledgeResult = extractKnowledge(wb);
+                        countText = `，问答 ${knowledgeResult.rows.length} 条`;
+                    }
+
+                    fileInfo.textContent = `已选择文件：${file.name}（共 ${wb.SheetNames.length} 个sheet${countText}）`;
+                    fileInfo.style.display = 'block';
+                    onLoaded(wb, file.name);
+                    updateExportState();
+                } catch (err) {
+                    showStatus('文件解析失败：' + err.message, 'error');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // 信息采集表上传
+        bindUpload(uploadAreaInfo, fileInputInfo, fileInfoInfo, 'info', (wb, name) => {
+            infoWorkbook = wb;
+            infoFileName = name;
+        });
+
+        // 知识库文件上传
+        bindUpload(uploadAreaKnowledge, fileInputKnowledge, fileInfoKnowledge, 'knowledge', (wb, name) => {
+            knowledgeWorkbook = wb;
+            knowledgeFileName = name;
+        });
+
+
+        // 更新导出按钮状态：至少上传一个文件即可导出
+        function updateExportState() {
+            exportBtn.disabled = !(infoWorkbook || knowledgeWorkbook);
+            resetBtn.style.display = (infoWorkbook || knowledgeWorkbook) ? 'inline-block' : 'none';
+        }
+
+        resetBtn.addEventListener('click', () => {
+            infoWorkbook = null;
+            infoFileName = '';
+            knowledgeWorkbook = null;
+            knowledgeFileName = '';
+            fileInputInfo.value = '';
+            fileInputKnowledge.value = '';
+            fileInfoInfo.style.display = 'none';
+            fileInfoKnowledge.style.display = 'none';
+            exportBtn.disabled = true;
+            resetBtn.style.display = 'none';
+            resultSection.style.display = 'none';
+            status.style.display = 'none';
+        });
+
+        function showStatus(msg, type) {
+            status.textContent = msg;
+            status.className = 'status ' + type;
+            status.style.display = 'block';
+        }
+
+        exportBtn.addEventListener('click', () => {
+            if (!infoWorkbook && !knowledgeWorkbook) {
+                showStatus('请至少上传一个文件', 'error');
+                return;
+            }
+            try {
+                const parts = [];
+                let totalCount = 0;
+                let infoCount = 0;
+                let knowledgeCount = 0;
+
+                // 1. 信息采集表（如果已上传）
+                if (infoWorkbook) {
+                    const infoResult = extractAllInfo(infoWorkbook);
+                    if (infoResult.rows.length === 0) {
+                        showStatus('未找到咨询信息数据，请检查信息采集表格式', 'error');
+                        return;
+                    }
+                    infoCount = infoResult.rows.length;
+                    totalCount += infoCount;
+                    parts.push(buildTxt(infoResult.rows));
+                }
+
+                // 2. 知识库文件（如果已上传）
+                if (knowledgeWorkbook) {
+                    const knowledgeResult = extractKnowledge(knowledgeWorkbook);
+                    if (knowledgeResult.rows.length === 0) {
+                        showStatus('未找到问答数据，请检查知识库文件格式', 'error');
+                        return;
+                    }
+                    knowledgeCount = knowledgeResult.rows.length;
+                    totalCount += knowledgeCount;
+                    parts.push(buildKnowledgeTxt(knowledgeResult.rows));
+                }
+
+                // 3. 合并为一个txt（按顺序：先咨询信息，再知识库问答）
+                const combined = parts.join('\n\n\n');
+
+                preview.textContent = combined;
+                countBadge.textContent = totalCount + ' 条';
+                resultSection.style.display = 'block';
+
+                // 生成成功提示
+                let successMsg = '导出成功！';
+                if (infoCount > 0 && knowledgeCount > 0) {
+                    successMsg += '咨询信息 ' + infoCount + ' 条 + 知识库问答 ' + knowledgeCount + ' 条';
+                } else if (infoCount > 0) {
+                    successMsg += '咨询信息 ' + infoCount + ' 条';
+                } else {
+                    successMsg += '知识库问答 ' + knowledgeCount + ' 条';
+                }
+                showStatus(successMsg, 'success');
+
+                // 下载文件名：优先用信息采集表文件名，否则用知识库文件名
+                const baseFileName = infoFileName || knowledgeFileName;
+                downloadTxt(combined, baseFileName);
+            } catch (err) {
+                console.error('导出失败：', err);
+                showStatus('导出失败：' + (err && err.message ? err.message : err), 'error');
+            }
+        });
+
+
+
+        // 提取整个「咨询信息」sheet 的咨询信息
+        function extractAllInfo(wb) {
+            const sheetName = '咨询信息';
+            if (!wb.SheetNames.includes(sheetName)) {
+                throw new Error('未找到「咨询信息」sheet，当前sheet列表：' + wb.SheetNames.join(', '));
+            }
+
+            const ws = wb.Sheets[sheetName];
+            const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+
+            const result = [];
+            for (let i = 0; i < rows.length; i++) {
+                const row = rows[i];
+                // B列(索引1) = 一级信息点
+                const level1 = String(row[1] || '').trim();
+                // 跳过表头行（一级信息点为"一级信息点"）
+                if (!level1 || level1 === '一级信息点') continue;
+
+                // E列(索引4) = 问法（示例）
+                // F列(索引5) = 酒店填写
+                const questionsRaw = String(row[4] || '').trim();
+                const answer = String(row[5] || '').trim();
+
+                if (!questionsRaw) continue;
+
+                // 检查H列填充色：黄色=酒店已填写(选中)，灰色=未填写(排除)
+                // sheet_to_json 索引 i 对应 Excel 行号 i+1
+                const rowNum = i + 1;
+                const hCell = ws['H' + rowNum];
+                if (!isHotelFilled(hCell)) continue;
+
+                // 拆分多个问法（按换行）
+                const questions = questionsRaw.split(/\r?\n/).map(q => q.trim()).filter(q => q.length > 0);
+
+                result.push({
+                    questions: questions,
+                    answer: answer,
+                    level1: level1,                          // B列 一级信息点
+                    level2: String(row[2] || '').trim(),     // C列 二级信息点
+                    level3: String(row[3] || '').trim()      // D列 三级信息点
+                });
+            }
+            return { rows: result };
+        }
+
+
+        // 判断H列单元格是否为黄色（酒店已填写）
+        // 灰色（theme存在）→ 未填写，排除；黄色（rgb=FFF2CC）→ 已填写，选中
+        function isHotelFilled(cell) {
+            if (!cell || !cell.s || !cell.s.fgColor) return true; // 无样式，默认包含
+            const fg = cell.s.fgColor;
+            // 灰色：使用 theme 颜色（theme=0），表示未填写
+            if (fg.theme !== undefined) return false;
+            // 黄色：rgb = FFF2CC（已填写）
+            return true;
+        }
+
+
+        // 构建txt内容：按一级信息点分章节，每个一级信息点下再按二级信息点编号
+        function buildTxt(rows) {
+            const lines = [];
+            lines.push('咨询信息（信息采集表）');
+            lines.push('='.repeat(40));
+            lines.push('');
+
+            // 按 level1（一级信息点）分组，保持原始顺序
+            const level1Groups = [];
+            const level1Map = {};
+            rows.forEach(item => {
+                if (!(item.level1 in level1Map)) {
+                    level1Map[item.level1] = [];
+                    level1Groups.push(item.level1);
+                }
+                level1Map[item.level1].push(item);
+            });
+
+            // 全局连续编号（跨所有一级信息点）
+            let globalIdx = 0;
+
+            // 每个一级信息点作为一个章节
+            level1Groups.forEach((level1Name, l1Idx) => {
+                const items = level1Map[level1Name];
+
+                // 章节标题
+                lines.push(level1Name);
+                lines.push('='.repeat(40));
+                lines.push('');
+
+                // 在该一级信息点下，按 level2（二级信息点）分组
+                const level2Groups = [];
+                const level2Map = {};
+                items.forEach(item => {
+                    if (!(item.level2 in level2Map)) {
+                        level2Map[item.level2] = [];
+                        level2Groups.push(item.level2);
+                    }
+                    level2Map[item.level2].push(item);
+                });
+
+                // 每个二级信息点编号（全局连续）
+                level2Groups.forEach((groupName) => {
+                    const subItems = level2Map[groupName];
+                    globalIdx++;
+                    lines.push(`${globalIdx}. ${groupName}`);
+                    subItems.forEach(item => {
+                        lines.push(`   ${item.level3}`);
+                        lines.push('   回复：');
+                        // 回复内容可能有多行，逐行缩进
+                        item.answer.split(/\r?\n/).forEach(aLine => {
+                            lines.push('     ' + aLine);
+                        });
+                        lines.push('');
+                    });
+                    lines.push('');
+                });
+
+
+                lines.push('');
+            });
+
+
+            return lines.join('\n');
+        }
+
+
+
+        // 提取知识库文件的 D列（问题）与 E列（回复）
+        function extractKnowledge(wb) {
+            if (!wb.SheetNames.length) {
+                throw new Error('文件中没有sheet');
+            }
+            const sheetName = wb.SheetNames[0]; // 取第一个sheet
+            const ws = wb.Sheets[sheetName];
+            const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+
+            const result = [];
+            for (let i = 1; i < rows.length; i++) { // 跳过表头行
+                const row = rows[i];
+                // D列(索引3) = 分支名称（问题）
+                // E列(索引4) = 回复答案
+                const question = String(row[3] || '').trim();
+                const answer = String(row[4] || '').trim();
+
+                // 跳过空行（D和E都为空）
+                if (!question && !answer) continue;
+
+                result.push({
+                    question: question,
+                    answer: answer
+                });
+            }
+            return { rows: result };
+        }
+
+        // 构建知识库问答txt：带编号的问答对
+        function buildKnowledgeTxt(rows) {
+            const lines = [];
+            lines.push('知识库问答');
+            lines.push('='.repeat(40));
+            lines.push('');
+
+            rows.forEach((item, idx) => {
+                lines.push(`${idx + 1}. ${item.question}`);
+                lines.push('   回复：');
+                // 回复内容可能有多行，逐行缩进
+                item.answer.split(/\r?\n/).forEach(aLine => {
+                    lines.push('     ' + aLine);
+                });
+                lines.push('');
+            });
+
+            return lines.join('\n');
+        }
+
+        // 下载txt（导出）
+        function downloadTxt(content, originalFileName) {
+            const baseName = originalFileName.replace(/\.(xlsx|xls)$/i, '');
+            const blob = new Blob(['\ufeff' + content], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = baseName + '_导出.txt';
+
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+
+    </script>
+</body>
+</html>
